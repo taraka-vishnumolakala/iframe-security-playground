@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>iframelabs.untrusted.com:4000 - Attacker Simulation</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <div class="attacker-grid">
+    <div class="attacker-left card">
+      <div class="attacker-note">
+        <strong>Note:</strong> Click the attack buttons below to simulate common attacker behaviors. Each button triggers a different automated attack attempt.
+      </div>
+      <div class="attack-buttons-group">
+        <h2>Attacks</h2>
+        <button id="attack-allow-scripts">Attack: allow-scripts</button>
+        <button id="attack-allow-same-origin">Attack: allow-same-origin</button>
+        <button id="attack-allow-forms">Attack: allow-forms</button>
+        <button id="attack-allow-top-navigation">Attack: allow-top-navigation</button>
+        <button id="attack-allow-popups">Attack: allow-popups</button>
+        <button id="attack-allow-popups-to-escape-sandbox">Attack: allow-popups-to-escape-sandbox</button>
+      </div>
+    </div>
+    <div class="attacker-right card">
+      <h2>Attack Log</h2>
+      <pre id="log"></pre>
+    </div>
+  </div>
+  <script src="attacker.js"></script>
+</body>
+</html>

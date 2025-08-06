@@ -1,0 +1,14 @@
+{
+  "name": "legitimate.com",
+  "version": "1.0.0",
+  "main": "server.js",
+  "scripts": {
+    "start:trusted": "node ./trusted.com/server.js",
+    "start:untrusted": "node ./untrusted.com/server.js"
+  },
+  "dependencies": {
+    "express": "^4.18.2"
+  },
+  "devDependencies": {
+  }
+}
