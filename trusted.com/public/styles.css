@@ -115,14 +115,6 @@ body {
   box-shadow: none;
 }
 
-.info-icon {
-  display: inline-block;
-  margin-left: 0.3em;
-  font-size: 1em;
-  color: #1976d2;
-  cursor: pointer;
-  vertical-align: middle;
-}
 .sandbox-info {
   display: inline;
   margin-left: 0.5em;

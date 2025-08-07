@@ -60,11 +60,9 @@ function attackAllowScripts() {
 
 function attackAllowSameOrigin() {
   try {
-    const cookie = document.cookie;
-    log('document.cookie for ' + window.location.origin + ': ' + (cookie ? cookie : '[No cookies set]'));
-    localStorage.setItem('sandboxTest', '123');
+    localStorage.setItem('sandboxTest', '1337');
     const lsValue = localStorage.getItem('sandboxTest');
-    log('localStorage["sandboxTest"] for ' + window.location.origin + ': ' + (lsValue ? lsValue : '[No value]'));
+    log('Success: I\'ve successfully dropped a cookie in localStorage for ' + window.location.origin + ' sandboxTest' + ': ' + (lsValue ? lsValue : '[No value]'));
   } catch (e) {
     log('Blocked: Same-origin access is not allowed in this iframe.');
   }
@@ -95,6 +93,7 @@ function attackAllowTopNavigation() {
 
 function attackAllowPopups() {
   try {
+    // const popup = alert('We can now fire Popups!'); // This is blocked by the browser.
     const popup = window.open('http://iframelabs.untrusted.com:4000/', '_blank');
     if (popup) {
       log('Success: Popup window opened from the iframe.');

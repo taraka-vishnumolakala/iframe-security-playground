@@ -1,17 +1,3 @@
-// --- Schema for controls (for future dynamic rendering) ---
-const controlSchema = {
-  xfo: ['DENY', 'SAMEORIGIN'],
-  csp: ["frame-ancestors 'none'", "frame-ancestors 'self'"],
-  sandbox: [
-    'allow-scripts',
-    'allow-same-origin',
-    'allow-forms',
-    'allow-top-navigation',
-    'allow-popups',
-    'allow-popups-to-escape-sandbox',
-  ],
-};
-
 // --- State helpers ---
 function getFormState() {
   const form = document.getElementById('securityForm');
@@ -33,22 +19,15 @@ function getFormState() {
       state[cb.name] = true;
     }
   });
-  // Textareas
-  form.querySelectorAll('textarea').forEach(ta => {
-    state[ta.name] = ta.value;
-  });
-  // Text inputs
-  form.querySelectorAll('input[type=text]').forEach(inp => {
-    state[inp.name] = inp.value;
-  });
   return state;
 }
 
 function stateToQuery(state) {
   const params = new URLSearchParams();
-  // Sandbox
+  // Sandbox - always include enableSandbox parameter to preserve state
+  // This ensures that when users disable sandbox, the state is preserved in the URL
+  params.set('enableSandbox', state.enable_sandbox ? '1' : '0');
   if (state.enable_sandbox) {
-    params.set('enableSandbox', '1');
     let sandbox = [];
     if (state.sandbox_scripts) sandbox.push('allow-scripts');
     if (state.sandbox_sameorigin) sandbox.push('allow-same-origin');
@@ -74,8 +53,12 @@ function applyStateToForm(state) {
 }
 
 function updateIframeSandbox(state) {
-  const iframe = document.getElementById('maliciousIframe');
+  const iframe = document.getElementById('untrustedIframe');
   if (!iframe) return;
+  
+  // Store current src to reload iframe
+  const currentSrc = iframe.src;
+  
   // Sandbox
   if (!state.enable_sandbox) {
     iframe.removeAttribute('sandbox');
@@ -89,6 +72,7 @@ function updateIframeSandbox(state) {
     if (state.sandbox_popups_escape) sandbox.push('allow-popups-to-escape-sandbox');
     iframe.setAttribute('sandbox', sandbox.join(' '));
   }
+  
   // Permissions Policy (allow attribute)
   let allow = [];
   if (state.allow_camera) allow.push('camera');
@@ -102,21 +86,39 @@ function updateIframeSandbox(state) {
   } else {
     iframe.removeAttribute('allow');
   }
+  
+  // Reload iframe to apply new sandbox restrictions
+  iframe.src = currentSrc;
 }
 
 // --- On load: hydrate form from URL ---
 function parseQueryToState() {
   const params = new URLSearchParams(window.location.search);
   const state = {};
-  // Sandbox
-  state.enable_sandbox = params.get('enableSandbox') === '1'; // default false
-  const sandbox = params.get('sandbox') || '';
-  state.sandbox_scripts = sandbox.includes('allow-scripts');
-  state.sandbox_sameorigin = sandbox.includes('allow-same-origin');
-  state.sandbox_forms = sandbox.includes('allow-forms');
-  state.sandbox_topnav = sandbox.includes('allow-top-navigation');
-  state.sandbox_popups = sandbox.includes('allow-popups');
-  state.sandbox_popups_escape = sandbox.includes('allow-popups-to-escape-sandbox');
+  
+  // Check if enableSandbox parameter is explicitly set
+  const enableSandboxParam = params.get('enableSandbox');
+  if (enableSandboxParam !== null) {
+    // URL parameters exist - use them (allows users to disable sandbox completely)
+    state.enable_sandbox = enableSandboxParam === '1';
+    const sandbox = params.get('sandbox') || '';
+    state.sandbox_scripts = sandbox.includes('allow-scripts');
+    state.sandbox_sameorigin = sandbox.includes('allow-same-origin');
+    state.sandbox_forms = sandbox.includes('allow-forms');
+    state.sandbox_topnav = sandbox.includes('allow-top-navigation');
+    state.sandbox_popups = sandbox.includes('allow-popups');
+    state.sandbox_popups_escape = sandbox.includes('allow-popups-to-escape-sandbox');
+  } else {
+    // No URL parameters - use default state: enable sandbox with allow-scripts and allow-popups (like test.html)
+    // This provides a secure default while still allowing users to disable sandbox via the UI
+    state.enable_sandbox = true;
+    state.sandbox_scripts = true;
+    state.sandbox_sameorigin = false;
+    state.sandbox_forms = false;
+    state.sandbox_topnav = false;
+    state.sandbox_popups = true;
+    state.sandbox_popups_escape = false;
+  }
   return state;
 }
 
@@ -171,45 +173,78 @@ document.addEventListener('DOMContentLoaded', () => {
   }
   updateSandboxFlagEnabling();
   document.getElementById('securityForm').enable_sandbox.addEventListener('change', updateSandboxFlagEnabling);
+  
+  // Add live updates for sandbox checkboxes
+  const sandboxCheckboxes = [
+    'enable_sandbox',
+    'sandbox_scripts',
+    'sandbox_sameorigin', 
+    'sandbox_forms',
+    'sandbox_topnav',
+    'sandbox_popups',
+    'sandbox_popups_escape'
+  ];
+  
+  sandboxCheckboxes.forEach(checkboxName => {
+    const checkbox = document.getElementById('securityForm')[checkboxName];
+    if (checkbox) {
+      checkbox.addEventListener('change', () => {
+        const state = getFormState();
+        updateIframeSandbox(state);
+      });
+    }
+  });
 
   // Form submit handler
   document.getElementById('securityForm').addEventListener('submit', e => {
     e.preventDefault();
     const state = getFormState();
+    updateIframeSandbox(state);
     const query = stateToQuery(state);
     window.location.search = query;
-    // updateIframeSandbox will be called on reload
   });
 
-  // Fetch and display headers
-  fetch('/echo-headers' + window.location.search)
-    .then(r => r.json())
-    .then(headers => {
-      const headerOutput = document.getElementById('headerOutput');
-      if (headerOutput) {
-        headerOutput.textContent = JSON.stringify(headers, null, 2);
+  // Permissions Policy Apply button handler and live updates
+  const permissionsForm = document.getElementById('permissionsForm');
+  const applyPermissionsBtn = document.getElementById('applyPermissionsBtn');
+  
+  function updatePermissionsPolicy() {
+    const iframe = document.getElementById('untrustedIframe');
+    if (!iframe) return;
+    const data = new FormData(permissionsForm);
+    const allow = [];
+    if (data.get('allow_camera')) allow.push('camera');
+    if (data.get('allow_microphone')) allow.push('microphone');
+    if (data.get('allow_geolocation')) allow.push('geolocation');
+    if (data.get('allow_fullscreen')) allow.push('fullscreen');
+    if (data.get('allow_clipboard')) allow.push('clipboard-write');
+    if (data.get('allow_payment')) allow.push('payment');
+    if (allow.length > 0) {
+      iframe.setAttribute('allow', allow.join('; '));
+    } else {
+      iframe.removeAttribute('allow');
+    }
+  }
+  
+  if (permissionsForm && applyPermissionsBtn) {
+    applyPermissionsBtn.addEventListener('click', updatePermissionsPolicy);
+    
+    // Add live updates for permissions checkboxes
+    const permissionsCheckboxes = [
+      'allow_camera',
+      'allow_microphone',
+      'allow_geolocation',
+      'allow_fullscreen',
+      'allow_clipboard',
+      'allow_payment'
+    ];
+    
+    permissionsCheckboxes.forEach(checkboxName => {
+      const checkbox = permissionsForm[checkboxName];
+      if (checkbox) {
+        checkbox.addEventListener('change', updatePermissionsPolicy);
       }
     });
-
-  // CSP violation log (listen for reports)
-  window.addEventListener('securitypolicyviolation', e => {
-    const log = document.getElementById('cspLog');
-    if (log) {
-      log.textContent += `CSP Violation: ${e.violatedDirective} - ${e.blockedURI}\n`;
-    }
-  });
-
-  // Inject custom JS
-  if (state.custom_js) {
-    try {
-      // eslint-disable-next-line no-eval
-      eval(state.custom_js);
-    } catch (e) {
-      const consoleOutput = document.getElementById('consoleOutput');
-      if (consoleOutput) {
-        consoleOutput.textContent += `Custom JS Error: ${e.message}\n`;
-      }
-    }
   }
 
   // Live network request logging
@@ -230,40 +265,4 @@ document.addEventListener('DOMContentLoaded', () => {
     });
     observer.observe({ type: 'resource', buffered: true });
   }
-
-  // Demonstration: Try to execute JS in the iframe if allow-scripts is not set
-  const iframe = document.getElementById('maliciousIframe');
-  if (iframe) {
-    try {
-      // This will throw if allow-scripts is not set
-      iframe.contentWindow.eval('console.log("Iframe script executed")');
-    } catch (e) {
-      appendToConsole('Iframe script blocked: ' + e.message, 'error');
-    }
-  }
-
-  // Permissions Policy Apply button handler
-  const permissionsForm = document.getElementById('permissionsForm');
-  const applyPermissionsBtn = document.getElementById('applyPermissionsBtn');
-  if (permissionsForm && applyPermissionsBtn) {
-    applyPermissionsBtn.addEventListener('click', () => {
-      const iframe = document.getElementById('maliciousIframe');
-      if (!iframe) return;
-      const data = new FormData(permissionsForm);
-      const allow = [];
-      if (data.get('allow_camera')) allow.push('camera');
-      if (data.get('allow_microphone')) allow.push('microphone');
-      if (data.get('allow_geolocation')) allow.push('geolocation');
-      if (data.get('allow_fullscreen')) allow.push('fullscreen');
-      if (data.get('allow_clipboard')) allow.push('clipboard-write');
-      if (data.get('allow_payment')) allow.push('payment');
-      if (allow.length > 0) {
-        iframe.setAttribute('allow', allow.join('; '));
-      } else {
-        iframe.removeAttribute('allow');
-      }
-    });
-  }
-
-  // Remove the window.addEventListener('message', ...) handler for 'sandbox-attack' messages.
 });
