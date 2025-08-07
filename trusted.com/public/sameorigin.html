@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>iframe Security Playground - Same Origin</title>
+  <link rel="stylesheet" href="styles.css">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; frame-src 'self'; connect-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'">
+</head>
+<body>
+  <main class="container">
+    <section class="left-panel">
+      <div class="sandbox-options">
+        <form id="securityForm">
+          <div>
+            <h2>IFrame Sandbox Flags</h2>
+          </div>
+          <div class="sandbox-flags-group">
+            <label><input type="checkbox" name="enable_sandbox"> Enable sandbox attribute <span class="sandbox-info">(Applies a set of extra restrictions to the iframe content, such as disabling forms, scripts, plugins, and preventing the content from navigating its top-level browsing context. Without any value, all restrictions are enforced. See <a href='https://html.spec.whatwg.org/multipage/iframe-embed-object.html#attr-iframe-sandbox' target='_blank'>WHATWG spec</a>.)</span> <span class="sandbox-toggle-info">Enable this to apply all sandbox restrictions and block all attacks from the iframe. Disable to allow attacks based on individual flags. <strong>Browser-enforced.</strong></span></label>
+            <label><input type="checkbox" name="sandbox_scripts"> allow-scripts <span class="sandbox-info">(Allows the iframe to execute JavaScript. Without this, scripts are blocked. See <a href='https://html.spec.whatwg.org/multipage/iframe-embed-object.html#attr-iframe-sandbox' target='_blank'>WHATWG spec</a>.)</span> <span class="sandbox-toggle-info">Enable to allow the "Attack: allow-scripts" button to manipulate the DOM. Disable to block script-based attacks. <strong>Browser-enforced.</strong></span></label>
+            <label><input type="checkbox" name="sandbox_sameorigin"> allow-same-origin <span class="sandbox-info">(Removes the unique origin restriction, allowing the iframe content to be treated as being from its actual origin. See <a href='https://html.spec.whatwg.org/multipage/iframe-embed-object.html#attr-iframe-sandbox' target='_blank'>WHATWG spec</a>.)</span> <span class="sandbox-toggle-info">Enable to allow the "Attack: allow-same-origin" button to access cookies/localStorage and exfiltrate data. Disable to block origin-based attacks. <strong>Browser-enforced.</strong></span></label>
+            <label><input type="checkbox" name="sandbox_forms"> allow-forms <span class="sandbox-info">(Allows form submission from inside the iframe. Without this, form submission is blocked. See <a href='https://html.spec.whatwg.org/multipage/iframe-embed-object.html#attr-iframe-sandbox' target='_blank'>WHATWG spec</a>.)</span> <span class="sandbox-toggle-info">Enable to allow the "Attack: allow-forms" button to submit forms. Disable to block form-based attacks. <strong>Browser-enforced.</strong></span></label>
+            <label><input type="checkbox" name="sandbox_topnav"> allow-top-navigation <span class="sandbox-info">(Allows the iframe to navigate (change) the top-level browsing context (the main page) using methods like window.top.location. See <a href='https://html.spec.whatwg.org/multipage/iframe-embed-object.html#attr-iframe-sandbox' target='_blank'>WHATWG spec</a>.)</span> <span class="sandbox-toggle-info">Enable to allow the "Attack: allow-top-navigation" button to break out of the frame. Disable to block frame breakout/clickjacking attacks. <strong>Browser-enforced.</strong></span></label>
+            <label><input type="checkbox" name="sandbox_popups"> allow-popups <span class="sandbox-info">(Allows the iframe to open new browser windows or tabs (e.g., via window.open or target=_blank). See <a href='https://html.spec.whatwg.org/multipage/iframe-embed-object.html#attr-iframe-sandbox' target='_blank'>WHATWG spec</a>.)</span> <span class="sandbox-toggle-info">Enable to allow the "Attack: allow-popups" button to open popups. Disable to block popup-based attacks. <strong>Browser-enforced.</strong></span></label>
+            <label><input type="checkbox" name="sandbox_popups_escape"> allow-popups-to-escape-sandbox <span class="sandbox-info">(Allows popups opened by the iframe to not inherit the sandboxing restrictions. See <a href='https://html.spec.whatwg.org/multipage/iframe-embed-object.html#attr-iframe-sandbox' target='_blank'>WHATWG spec</a>.)</span> <span class="sandbox-toggle-info">Enable to allow the "Attack: allow-popups-to-escape-sandbox" button to open popups that are not sandboxed. Disable to keep popups sandboxed. <strong>Browser-enforced.</strong></span></label>
+          </div>
+        </form>
+      </div>
+      <div class="allow-options">
+        <form id="permissionsForm">
+          <div>
+            <h2>IFrame Permissions Policy (allow attribute)</h2>
+          </div>
+          <div class="permissions-policy-group">
+            <label><input type="checkbox" name="allow_camera"> camera <span class="sandbox-info">(Allows iframe to access the camera if user consents.)</span></label>
+            <label><input type="checkbox" name="allow_microphone"> microphone <span class="sandbox-info">(Allows iframe to access the microphone if user consents.)</span></label>
+            <label><input type="checkbox" name="allow_geolocation"> geolocation <span class="sandbox-info">(Allows iframe to access geolocation if user consents.)</span></label>
+            <label><input type="checkbox" name="allow_fullscreen"> fullscreen <span class="sandbox-info">(Allows iframe to request fullscreen mode.)</span></label>
+            <label><input type="checkbox" name="allow_clipboard"> clipboard-write <span class="sandbox-info">(Allows iframe to write to the clipboard.)</span></label>
+            <label><input type="checkbox" name="allow_payment"> payment <span class="sandbox-info">(Allows iframe to use the Payment Request API.)</span></label>
+          </div>
+        </form>
+      </div>
+    </section>
+    <section class="right-panel">
+      <div class="iframe-container">
+        <h3>Same-Origin IFrame</h3>
+        <iframe id="untrustedIframe" class="fill-iframe" src="/vulnerable/"></iframe>
+      </div>
+      <div class="network-log">
+        <h2><span class="panel-icon" aria-hidden="true">🌐</span> Network Requests</h2>
+        <pre id="networkLog"></pre>
+      </div>
+    </section>
+  </main>
+  <script src="script.js"></script>
+  </body>
+  </html>
+
+

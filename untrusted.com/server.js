@@ -23,7 +23,9 @@ app.post('/oob', (req, res) => {
   res.status(204).end();
 });
 
-app.use(express.static(path.join(__dirname, 'public')));
+// Serve shared attacker assets (so index.html is identical across origins)
+const sharedAttackerDir = path.join(__dirname, '..', 'iframe_exploits');
+app.use(express.static(sharedAttackerDir));
 
 app.listen(PORT, () => {
   console.log(`http://iframelabs.untrusted.com:4000 server is running.`);

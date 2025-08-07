@@ -122,34 +122,6 @@ function parseQueryToState() {
   return state;
 }
 
-// --- In-page DevTools Console overrides ---
-function appendToConsole(msg, type = 'log') {
-  const pre = document.getElementById('consoleOutput');
-  if (!pre) return;
-  pre.textContent += `[${type}] ${msg}\n`;
-}
-
-const origLog = console.log;
-const origError = console.error;
-
-console.log = function(...args) {
-  origLog.apply(console, args);
-  appendToConsole(args.join(' '), 'log');
-};
-
-console.error = function(...args) {
-  origError.apply(console, args);
-  appendToConsole(args.join(' '), 'error');
-};
-
-window.addEventListener('error', function(event) {
-  appendToConsole(event.message, 'error');
-});
-
-window.addEventListener('unhandledrejection', function(event) {
-  appendToConsole(event.reason, 'error');
-});
-
 document.addEventListener('DOMContentLoaded', () => {
   // Hydrate form
   const state = parseQueryToState();
@@ -160,16 +132,25 @@ document.addEventListener('DOMContentLoaded', () => {
   function updateSandboxFlagEnabling() {
     const form = document.getElementById('securityForm');
     const enabled = form.enable_sandbox.checked;
-    [
+    const childCheckboxes = [
       form.sandbox_scripts,
       form.sandbox_sameorigin,
       form.sandbox_forms,
       form.sandbox_topnav,
       form.sandbox_popups,
       form.sandbox_popups_escape
-    ].forEach(cb => {
-      cb.disabled = !enabled;
-    });
+    ];
+
+    if (!enabled) {
+      childCheckboxes.forEach(cb => {
+        cb.checked = false;
+        cb.disabled = true;
+      });
+    } else {
+      childCheckboxes.forEach(cb => {
+        cb.disabled = false;
+      });
+    }
   }
   updateSandboxFlagEnabling();
   document.getElementById('securityForm').enable_sandbox.addEventListener('change', updateSandboxFlagEnabling);
@@ -206,7 +187,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
   // Permissions Policy Apply button handler and live updates
   const permissionsForm = document.getElementById('permissionsForm');
-  const applyPermissionsBtn = document.getElementById('applyPermissionsBtn');
+  // Removed: const applyPermissionsBtn = document.getElementById('applyPermissionsBtn');
   
   function updatePermissionsPolicy() {
     const iframe = document.getElementById('untrustedIframe');
@@ -226,9 +207,8 @@ document.addEventListener('DOMContentLoaded', () => {
     }
   }
   
-  if (permissionsForm && applyPermissionsBtn) {
-    applyPermissionsBtn.addEventListener('click', updatePermissionsPolicy);
-    
+  if (permissionsForm) {
+    // Removed: applyPermissionsBtn.addEventListener('click', updatePermissionsPolicy);
     // Add live updates for permissions checkboxes
     const permissionsCheckboxes = [
       'allow_camera',
